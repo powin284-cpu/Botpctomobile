@@ -43,47 +43,53 @@ jobs:
         working-directory: android
         run: chmod +x gradlew
 
-      - name: Verify gradle wrapper
-        working-directory: android
-        run: |
-          ls -la gradle/wrapper/
-          java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain --version || true
-
       - name: Accept Android SDK licenses
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses 2>/dev/null || \
-          yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses 2>/dev/null || true
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses 2>/dev/null || true
 
       - name: Build Debug APK
         working-directory: android
         run: |
           ./gradlew assembleDebug \
             --no-daemon \
-            --info \
-            --stacktrace \
-            -Dorg.gradle.jvmargs="-Xmx4g" 2>&1 | tail -100
-
-      - name: List built APKs
-        run: find android -name "*.apk" -type f
-
-      - name: Upload Debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: slimebot-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
-          retention-days: 30
+            -Dorg.gradle.jvmargs="-Xmx4g"
 
       - name: Build Release APK (unsigned)
         working-directory: android
         run: |
           ./gradlew assembleRelease \
             --no-daemon \
-            -Dorg.gradle.jvmargs="-Xmx4g" || echo "Release build skipped"
+            -Dorg.gradle.jvmargs="-Xmx4g"
+
+      - name: Rename APKs
+        run: |
+          mkdir -p dist
+          find android -name "*debug*.apk" -exec cp {} dist/slimebot-debug.apk \;
+          find android -name "*release*.apk" -exec cp {} dist/slimebot-release.apk \;
+          ls -la dist/
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: slimebot-debug-apk
+          path: dist/slimebot-debug.apk
+          retention-days: 90
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: slimebot-release-apk
-          path: android/app/build/outputs/apk/release/*.apk
-          retention-days: 30
-        continue-on-error: true
+          path: dist/slimebot-release.apk
+          retention-days: 90
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v5.2.0-${{ github.run_number }}
+          name: SlimeBot v5.2.0 (Build ${{ github.run_number }})
+          files: |
+            dist/slimebot-debug.apk
+            dist/slimebot-release.apk
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
