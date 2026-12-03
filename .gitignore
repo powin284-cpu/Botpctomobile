@@ -1,0 +1,15 @@
+# Android
+android/app/build/
+android/.gradle/
+android/local.properties
+*.jks
+*.keystore
+
+# Node
+nodejs-assets/node_modules/
+nodejs-assets/.npm/
+
+# IDE
+.idea/
+*.iml
+.DS_Store

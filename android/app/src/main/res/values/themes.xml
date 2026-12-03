@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.AxBot" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#1a1a2e</item>
+        <item name="colorPrimaryVariant">#16213e</item>
+        <item name="colorOnPrimary">#ffffff</item>
+        <item name="android:windowBackground">#0f0f23</item>
+    </style>
+</resources>

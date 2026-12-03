@@ -1,0 +1,49 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      
+      - name: Download Node.js binaries
+        run: |
+          NODE_VERSION="20.11.0"
+          
+          # arm64
+          curl -L "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-arm64.tar.gz" | tar xz
+          cp "node-v${NODE_VERSION}-linux-arm64/bin/node" android/app/src/main/assets/node/arm64-v8a/node
+          rm -rf "node-v${NODE_VERSION}-linux-arm64"
+          
+          # x86_64
+          curl -L "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz" | tar xz
+          cp "node-v${NODE_VERSION}-linux-x64/bin/node" android/app/src/main/assets/node/x86_64/node
+          rm -rf "node-v${NODE_VERSION}-linux-x64"
+          
+          # armv7 (ใช้ arm64 เป็น fallback หรือโหลดแยก)
+          curl -L "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-armv7l.tar.gz" | tar xz
+          cp "node-v${NODE_VERSION}-linux-armv7l/bin/node" android/app/src/main/assets/node/armeabi-v7a/node
+          rm -rf "node-v${NODE_VERSION}-linux-armv7l"
+      
+      - name: Build APK (arm64 only for size)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug -PabiFilter=arm64-v8a
+      
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: axbot-arm64
+          path: android/app/build/outputs/apk/debug/app-debug.apk

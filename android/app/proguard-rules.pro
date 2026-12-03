@@ -1,0 +1,2 @@
+-keep class nodejs.mobile.android.** { *; }
+-keep class com.axbot.** { *; }
