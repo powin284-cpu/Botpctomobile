@@ -26,7 +26,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '20'
 
       - name: Install node_modules for bot code
         working-directory: nodejs-assets
@@ -43,6 +43,12 @@ jobs:
         working-directory: android
         run: chmod +x gradlew
 
+      - name: Verify gradle wrapper
+        working-directory: android
+        run: |
+          ls -la gradle/wrapper/
+          java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain --version || true
+
       - name: Accept Android SDK licenses
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses 2>/dev/null || \
@@ -53,8 +59,9 @@ jobs:
         run: |
           ./gradlew assembleDebug \
             --no-daemon \
+            --info \
             --stacktrace \
-            -Dorg.gradle.jvmargs="-Xmx4g"
+            -Dorg.gradle.jvmargs="-Xmx4g" 2>&1 | tail -100
 
       - name: List built APKs
         run: find android -name "*.apk" -type f
