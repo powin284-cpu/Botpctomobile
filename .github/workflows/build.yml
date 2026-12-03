@@ -28,6 +28,16 @@ jobs:
           gradle wrapper --gradle-version 8.4
           chmod +x gradlew
 
+      - name: Fix nodejs-assets path (remove double nesting)
+        run: |
+          ASSETS_DIR="android/app/src/main/assets"
+          # ลบ folder ที่ซ้อนผิด แล้ว copy จาก root nodejs-assets แทน
+          rm -rf "$ASSETS_DIR/nodejs-assets"
+          mkdir -p "$ASSETS_DIR/nodejs-assets"
+          cp -r nodejs-assets/. "$ASSETS_DIR/nodejs-assets/"
+          echo "nodejs-assets contents:"
+          ls "$ASSETS_DIR/nodejs-assets/"
+
       - name: Download Node.js binaries
         run: |
           NODE_VERSION="20.11.0"
