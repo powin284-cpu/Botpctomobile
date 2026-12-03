@@ -52,6 +52,6 @@ dependencies {
     implementation 'com.google.android.material:material:1.11.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
 
-    // nodejs-mobile-android - embeds Node.js runtime
-    implementation 'com.janeasystems:nodejs-mobile-android:0.3.4'
+    // nodejs-mobile-android - correct groupId via JitPack
+    implementation 'com.github.nodejs-mobile:nodejs-mobile-android:0.3.4'
 }
