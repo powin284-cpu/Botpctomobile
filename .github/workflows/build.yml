@@ -23,49 +23,25 @@ jobs:
           distribution: 'temurin'
           cache: gradle
 
-      - name: Set up Node.js (for nodejs-mobile-android assets prep)
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '18'
 
       - name: Install node_modules for bot code
         working-directory: nodejs-assets
-        run: |
-          # Remove electron-specific deps that won't work on Android
-          node -e "
-            const pkg = require('./package.json');
-            delete pkg.devDependencies;
-            if (pkg.dependencies) {
-              delete pkg.dependencies['electron-updater'];
-            }
-            require('fs').writeFileSync('./package.json', JSON.stringify(pkg, null, 2));
-          " || true
-          npm install --omit=dev --no-audit --no-fund 2>/dev/null || npm install --no-audit --no-fund
+        run: npm install --omit=dev --no-audit --no-fund --ignore-scripts
 
       - name: Copy nodejs-assets to Android project
         run: |
           DEST=android/app/src/main/assets/nodejs-assets/nodejs-project
           mkdir -p "$DEST"
-          
-          # Copy all bot files
           cp -r nodejs-assets/* "$DEST/"
-          
-          # Use android-bridge as entry point
           cp nodejs-assets/android-bridge.js "$DEST/index.js" 2>/dev/null || true
-          
-          echo "Files in nodejs-assets:"
-          ls -la "$DEST/" | head -20
 
       - name: Grant execute permission for Gradle
         working-directory: android
         run: chmod +x gradlew
-
-      - name: Download Gradle wrapper (if not present)
-        working-directory: android
-        run: |
-          if [ ! -f "gradlew" ]; then
-            gradle wrapper --gradle-version 8.4
-          fi
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3

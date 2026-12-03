@@ -1,10 +1,13 @@
-}{
+{
   "name": "mc-bot-manager",
   "version": "5.2.0",
-  "description": "โปรแกรมควบคุมบอท Minecraft (Mineflayer) พร้อมหน้าต่างภาษาไทย",
+  "description": "Minecraft bot manager",
   "author": "Axbot",
   "main": "main.js",
   "dependencies": {
-    "mineflayer": "^4.39.0",
-    "electron-updater": "^6.3.9"
+    "mineflayer": "^4.39.0"
+  },
+  "engines": {
+    "node": ">=18"
   }
+}
