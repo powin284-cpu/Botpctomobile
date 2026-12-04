@@ -12,26 +12,25 @@ object NodeManager {
     fun start(context: Context, scriptName: String, port: Int): Boolean {
         try {
             val nodeFile = extractNode(context) ?: return false
-            val scriptFile = extractAssets(context) ?: return false
+            val scriptDir = extractAssets(context) ?: return false
 
             val cmd = arrayOf(
                 nodeFile.absolutePath,
-                File(scriptFile, scriptName).absolutePath,
+                File(scriptDir, scriptName).absolutePath,
                 "--port", port.toString(),
                 "--android"
             )
 
             val pb = ProcessBuilder(*cmd)
-                .directory(scriptFile)
+                .directory(scriptDir)
                 .redirectErrorStream(true)
 
             pb.environment()["HOME"] = context.filesDir.absolutePath
-            pb.environment()["NODE_PATH"] = File(scriptFile, "node_modules").absolutePath
+            pb.environment()["NODE_PATH"] = File(scriptDir, "node_modules").absolutePath
 
             process = pb.start()
             Log.d(TAG, "Node.js started on port $port")
 
-            // Log output
             Thread {
                 process?.inputStream?.bufferedReader()?.forEachLine {
                     Log.d(TAG, "NODE: $it")
@@ -56,17 +55,7 @@ object NodeManager {
         } ?: "arm64-v8a"
 
         val nodeFile = File(context.filesDir, "node")
-        val versionFile = File(context.filesDir, "node.version")
         val assetName = "node/$abi/node"
-
-        try {
-            val assetVersion = context.assets.open("node/$abi/version").bufferedReader().readText().trim()
-            if (nodeFile.exists() && versionFile.exists() && versionFile.readText().trim() == assetVersion) {
-                return nodeFile
-            }
-        } catch (e: Exception) {
-            // no version file in assets, extract anyway
-        }
 
         return try {
             context.assets.open(assetName).use { input ->
@@ -74,8 +63,10 @@ object NodeManager {
                     input.copyTo(output)
                 }
             }
-            nodeFile.setExecutable(true)
-            versionFile.writeText(System.currentTimeMillis().toString())
+            // chmod 755 — critical on Android
+            nodeFile.setExecutable(true, false)
+            nodeFile.setReadable(true, false)
+            Log.d(TAG, "Node binary extracted: ${nodeFile.absolutePath}, executable=${nodeFile.canExecute()}")
             nodeFile
         } catch (e: Exception) {
             Log.e(TAG, "Failed to extract node binary: ${e.message}")
@@ -89,6 +80,7 @@ object NodeManager {
 
         return try {
             copyAssetFolder(context, "nodejs-assets", destDir)
+            Log.d(TAG, "Assets extracted to: ${destDir.absolutePath}")
             destDir
         } catch (e: Exception) {
             Log.e(TAG, "Failed to extract assets: ${e.message}")
@@ -97,25 +89,30 @@ object NodeManager {
     }
 
     private fun copyAssetFolder(context: Context, assetPath: String, destDir: File) {
-        val assets = context.assets.list(assetPath) ?: return
-        if (assets.isEmpty()) {
-            // it's a file
-            val destFile = destDir
-            if (!destFile.exists() || destFile.length() == 0L) {
-                context.assets.open(assetPath).use { input ->
-                    FileOutputStream(destFile).use { output ->
-                        input.copyTo(output)
+        val children = context.assets.list(assetPath)
+        if (children == null || children.isEmpty()) {
+            // it's a file — destDir IS the destination file path
+            if (!destDir.exists() || destDir.length() == 0L) {
+                destDir.parentFile?.mkdirs()
+                try {
+                    context.assets.open(assetPath).use { input ->
+                        FileOutputStream(destDir).use { output ->
+                            input.copyTo(output)
+                        }
                     }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Skip $assetPath: ${e.message}")
                 }
             }
             return
         }
+        // it's a directory
         destDir.mkdirs()
-        for (asset in assets) {
+        for (child in children) {
             copyAssetFolder(
                 context,
-                "$assetPath/$asset",
-                File(destDir, asset)
+                "$assetPath/$child",
+                File(destDir, child)
             )
         }
     }

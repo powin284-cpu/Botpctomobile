@@ -7,6 +7,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
 
@@ -17,12 +19,12 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // Start bot background service
         val serviceIntent = Intent(this, BotService::class.java)
         serviceIntent.putExtra("port", BOT_PORT)
         startForegroundService(serviceIntent)
 
         setupWebView()
+        waitAndLoad()
     }
 
     private fun setupWebView() {
@@ -34,7 +36,7 @@ class MainActivity : AppCompatActivity() {
             allowFileAccess = true
             allowContentAccess = true
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            cacheMode = WebSettings.LOAD_DEFAULT
+            cacheMode = WebSettings.LOAD_NO_CACHE
             useWideViewPort = true
             loadWithOverviewMode = true
             setSupportZoom(true)
@@ -44,32 +46,39 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView?, url: String?) {
-                super.onPageFinished(view, url)
-            }
-
-            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
-                return false
-            }
+            override fun shouldOverrideUrlLoading(view: WebView?, url: String?) = false
         }
 
         webView.webChromeClient = WebChromeClient()
+    }
 
-        // Wait for Node.js to start, then load UI
-        webView.postDelayed({
-            webView.loadUrl("http://localhost:$BOT_PORT")
-        }, 2500)
+    private fun waitAndLoad() {
+        Thread {
+            val url = "http://localhost:$BOT_PORT"
+            var ready = false
+            // poll up to 30 seconds
+            repeat(60) {
+                if (ready) return@repeat
+                try {
+                    val conn = URL(url).openConnection() as HttpURLConnection
+                    conn.connectTimeout = 500
+                    conn.readTimeout = 500
+                    conn.connect()
+                    if (conn.responseCode in 200..499) {
+                        ready = true
+                    }
+                    conn.disconnect()
+                } catch (_: Exception) {}
+                if (!ready) Thread.sleep(500)
+            }
+            runOnUiThread {
+                webView.loadUrl(url)
+            }
+        }.start()
     }
 
     override fun onBackPressed() {
-        if (webView.canGoBack()) {
-            webView.goBack()
-        } else {
-            super.onBackPressed()
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
+        if (webView.canGoBack()) webView.goBack()
+        else super.onBackPressed()
     }
 }
